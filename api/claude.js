@@ -14,7 +14,9 @@
 //     -d '{"messages":[{"role":"user","content":"say hi"}]}'
 
 const ALLOWED_MODELS = new Set([
-  "claude-sonnet-4-6",   // the app's one and only model today
+  "claude-sonnet-5-5",   // f408 and later
+  "claude-haiku-5-5",    // plain adds, once talk routes them
+  "claude-sonnet-4-6",   // 1.0.1 on the App Store still asks for this
 ]);
 const MAX_TOKENS_CEILING = 1000; // the wallet's seatbelt
 
@@ -34,7 +36,7 @@ export default async function handler(req, res) {
 
   // only forward the fields the app legitimately uses, clamped
   const body = {
-    model: ALLOWED_MODELS.has(b.model) ? b.model : "claude-sonnet-4-6",
+    model: ALLOWED_MODELS.has(b.model) ? b.model : "claude-sonnet-5-5",
     max_tokens: Math.min(Number(b.max_tokens) || MAX_TOKENS_CEILING, MAX_TOKENS_CEILING),
     messages: b.messages,
   };
@@ -57,6 +59,9 @@ export default async function handler(req, res) {
       body: JSON.stringify(body),
     });
     const data = await upstream.json();
+    // what each request cost, in tokens: the numbers the free limits should be set from
+    const u = data && data.usage;
+    if (u) console.log(`adhdo usage device=${device} model=${body.model} in=${u.input_tokens} out=${u.output_tokens}`);
     return res.status(upstream.status).json(data);
   } catch (e) {
     return res.status(502).json({ error: { message: "upstream unreachable" } });
